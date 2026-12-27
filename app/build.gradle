@@ -1,0 +1,7 @@
+plugins{id 'com.android.application'}
+android{
+ namespace 'com.studyflow'
+ compileSdk 34
+ defaultConfig{applicationId 'com.studyflow';minSdk 24;targetSdk 34;versionCode 1;versionName '1.0'}
+ signingConfigs{debug{storeFile file('debug.p12');storeType 'pkcs12';storePassword 'android';keyAlias 'study';keyPassword 'android'}}
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+:root{--a:#34d399;--b:#22d3ee;--c:#6366f1;--bg:#050b14;--fg:#f4f8ff;--g:rgba(255,255,255,.09);--line:rgba(255,255,255,.18)}
+body.light{--bg:#eef4ff;--fg:#10203a;--g:rgba(255,255,255,.5);--line:rgba(255,255,255,.9)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;padding:16px 16px 100px}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;width:160vmax;height:160vmax;border-radius:50%;opacity:.55;will-change:transform;animation:m 23s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:radial-gradient(var(--a),transparent 62%);left:-90vmax;top:-80vmax}
+.bg i:nth-child(2){background:radial-gradient(var(--b),transparent 62%);right:-100vmax;top:-30vmax;animation-duration:31s}
+.bg i:nth-child(3){background:radial-gradient(var(--c),transparent 62%);left:-60vmax;bottom:-100vmax;animation-duration:27s}
+@keyframes m{to{transform:translate(35vmax,25vmax) scale(1.25)}}
+#app{transition:transform 3s}
+.card{background:var(--g);border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(16px);padding:18px;margin-top:14px;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--g);border-radius:99px;padding:12px 18px}
+button{transition:transform .15s}button:active{transform:scale(.9)}
+.on,.main{background:linear-gradient(120deg,var(--a),var(--b),var(--c));background-size:200%;color:#fff;animation:s 8s linear infinite alternate}
+@keyframes s{to{background-position:100%}}
+.ring{position:relative;width:min(78vw,330px);margin:10px auto}
+circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#time{font-size:min(15vw,62px);font-weight:200;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+nav{position:fixed;left:10px;right:10px;bottom:12px;display:flex;justify-content:space-around;background:var(--g);border:1px solid var(--line);backdrop-filter:blur(16px);border-radius:99px;padding:6px}
+nav button{border:0;padding:11px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .card{margin:0}b{display:block;font-size:22px}
+#heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px}
+#heat i{aspect-ratio:1;border-radius:3px;background:var(--g);position:relative;overflow:hidden}
+#heat u{position:absolute;inset:0;background:var(--a)}
+p{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:10px}input{width:90px}
+.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:9;background:rgba(0,0,0,.55);color:#fff;text-align:center;padding:24px}
+#zt{font-size:19vw;font-weight:100;transition:transform 4s;background:linear-gradient(90deg,var(--a),var(--b),var(--c),var(--a));background-size:300%;-webkit-background-clip:text;color:transparent;animation:s 12s linear infinite alternate}
+[hidden]{display:none!important}
+</style>
+<body><div class="bg"><i></i><i></i><i></i></div>
+<div id="app">
+<header><div><b id="clock"></b><small id="date"></small></div><button onclick="zen(1)">Always-on</button></header>
+<section id="home">
+<div class="card"><div class="ring"><svg viewBox="0 0 200 200"><defs><linearGradient id="gr"><stop style="stop-color:var(--a)"/><stop offset="1" style="stop-color:var(--c)"/></linearGradient></defs><circle cx="100" cy="100" r="90" stroke="var(--line)"/><circle id="arc" cx="100" cy="100" r="90" stroke="url(#gr)" pathLength="100" stroke-dasharray="100" transform="rotate(-90 100 100)"/></svg>
+<div><small id="label"></small><span id="time"></span><small id="round"></small></div></div>
+<div class="row"><button onclick="go('reset')">Reset</button><button class="main" id="play" onclick="go('toggle')"></button><button id="extra" onclick="extra()"></button></div>
+<div id="laps"></div></div>
+<div class="card"><span id="goal"></span></div></section>
+<section id="stats" hidden><div class="grid" id="tiles" style="margin-top:14px"></div><div class="card">Last 18 weeks<br><br><div id="heat"></div></div><div class="card">Daily history<div id="hist"></div></div></section>
+<section id="set" hidden><div class="card">Colour theme<br><br><div class="row" id="themes"></div><p>Light mode<button onclick="light()">Switch</button></p></div>
+<div class="card" id="fields"></div><div class="card">To keep the timer alive, set StudyFlow's battery use to unrestricted.<br><br><button onclick="A.battery()">Open battery settings</button></div></section>
+</div>
+<nav></nav>
+<div class="full" id="zen" hidden onclick="zen(0)"><div id="zt"></div><small>Tap to exit</small></div>
+<div class="full" id="pop" hidden><h2 id="msg"></h2><button class="main" onclick="A.ack();pop.hidden=true">OK</button></div>
+<script>
+const $=id=>document.getElementById(id),L=localStorage,H=3600000;
+let S={},tab='pomo',laps=[];
+const themes={Aurora:['#34d399','#22d3ee','#6366f1'],Google:['#4285f4','#34a853','#ea4335'],Sunset:['#fb923c','#f43f5e','#a855f7'],Ocean:['#38bdf8','#2563eb','#14b8a6'],Forest:['#84cc16','#10b981','#0f766e']};
+function theme(n){(themes[n]||themes.Aurora).forEach((c,i)=>document.documentElement.style.setProperty('--'+'abc'[i],c));L.theme=n}
+function light(){L.light=document.body.classList.toggle('light')?1:'';A.buzz(20)}
+for(const n in themes){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{theme(n);A.buzz(20)};$('themes').append(b)}
+theme(L.theme);if(L.light)document.body.classList.add('light');
+const names={pomo:'Pomodoro',watch:'Stopwatch',timer:'Timer',stats:'Stats',set:'Settings'};
+for(const k in names){const b=document.createElement('button');b.textContent=names[k];b.id='n'+k;b.onclick=()=>show(k,true);document.querySelector('nav').append(b)}
+function show(k,tap){tab=k;const t=k!='stats'&&k!='set';$('home').hidden=!t;$('stats').hidden=k!='stats';$('set').hidden=k!='set';
+ for(const n in names)$('n'+n).className=n==k?'on':'';
+ if(tap){A.buzz(15);if(t&&k!=(S.mode||'pomo'))A.act('mode',k)}if(k=='stats')stats()}
+function go(c){A.buzz(40);A.act(c,'')}
+function el(){return (S.acc||0)+(S.run?Date.now()-S.start:0)}
+function extra(){if(tab=='watch'){laps.unshift(fmt(el()));A.buzz(30)}else go('skip')}
+const pad=n=>String(n).padStart(2,'0');
+function fmt(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600);return (h?h+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)}
+const hm=ms=>Math.floor(ms/H)+'h '+Math.floor(ms/60000)%60+'m';
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return key(d)};
+function data(){const h=JSON.parse(S.hist||'{}');if(S.run&&!(S.mode!='watch'&&S.mode!='timer'&&S.phase==1)){const t=key(new Date()),m=new Date().setHours(0,0,0,0);h[t]=(h[t]||0)+Date.now()-Math.max(S.start,m)}return h}
+function stats(){const h=data(),ok=n=>(h[ago(n)]||0)>=60000;let cur=0,i=ok(0)?0:1;while(ok(i++))cur++;
+ let best=0,run=0,prev='';Object.keys(h).filter(k=>h[k]>=60000).sort().forEach(k=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()-1);run=key(d)==prev?run+1:1;prev=k;best=Math.max(best,run)});
+ const month=Object.keys(h).filter(k=>k.startsWith(ago(0).slice(0,7))).reduce((a,k)=>a+h[k],0);
+ $('tiles').innerHTML=[['Today',hm(h[ago(0)]||0)],['Yesterday',hm(h[ago(1)]||0)],['This month',hm(month)],['All time',hm(Object.values(h).reduce((a,b)=>a+b,0))],['Streak',cur+' days'],['Best streak',best+' days']].map(x=>`<div class="card">${x[0]}<b>${x[1]}</b></div>`).join('');
+ let c='';for(let n=119+new Date().getDay();n>=0;n--){const v=h[ago(n)]||0;c+=`<i title="${ago(n)}"><u style="opacity:${v?Math.min(1,.25+v/(4*H)):0}"></u></i>`}$('heat').innerHTML=c;
+ $('hist').innerHTML=Object.keys(h).sort().reverse().map(k=>`<p><span>${k}</span><span>${hm(h[k])}</span></p>`).join('')||'<p>Start a focus session to see your first day here.</p>'}
+function tick(){S=JSON.parse(A.state());const m=S.mode||'pomo',now=new Date();
+ if(tab!='stats'&&tab!='set'&&tab!=m)show(m);
+ const def=m=='watch'?0:(m=='timer'?(S.t||30):S.phase==1?((S.round||0)%4?S.s||5:S.l||15):S.f||25)*60000;
+ const d=S.run?S.dur:def,e=el(),v=d?Math.max(0,d-e+999):e,text=fmt(v);
+ $('time').textContent=text;$('arc').style.strokeDashoffset=d?Math.min(100,e/d*100):100-(e%60000)/600;
+ $('label').textContent=m=='pomo'?(S.phase==1?'Break':'Focus'):names[m];
+ $('round').textContent=m=='pomo'?(S.round||0)+' rounds done':'';
+ $('play').textContent=S.run?'Pause':'Start';$('extra').textContent=m=='watch'?'Lap':'Skip';$('extra').hidden=m=='timer';
+ $('laps').innerHTML=m=='watch'?laps.map((l,i)=>`<p><span>Lap ${laps.length-i}</span><span>${l}</span></p>`).join(''):'';
+ $('clock').textContent=pad(now.getHours())+':'+pad(now.getMinutes());$('date').textContent=now.toDateString();
+ const today=data()[ago(0)]||0,g=S.g||4;$('goal').textContent='Today '+hm(today)+' of '+g+'h goal ('+Math.min(100,Math.round(today/g/H*100))+'%)';
+ $('zt').textContent=S.run||e?text:$('clock').textContent;
+ if(S.msg&&$('pop').hidden){$('msg').textContent=S.msg;$('pop').hidden=false}}
+function zen(on){$('zen').hidden=!on;$('app').style.visibility=on?'hidden':'';document.querySelector('nav').hidden=!!on;A.zen(!!on)}
+// pixel shift against burn-in
+setInterval(()=>{const r=n=>Math.round(Math.random()*n*2-n);$('app').style.transform=`translate(${r(5)}px,${r(5)}px)`;$('zt').style.transform=`translate(${r(20)}px,${r(150)}px)`},20000);
+tick();show(S.mode||'pomo');
+const F={f:['Focus minutes',25],s:['Short break',5],l:['Long break',15],t:['Timer minutes',30],g:['Daily goal hours',4]};
+for(const k in F){const p=document.createElement('p');p.innerHTML=F[k][0]+`<input type="number" min="1" value="${S[k]||F[k][1]}">`;p.lastChild.onchange=e=>{A.set(k,Math.max(1,parseInt(e.target.value)||F[k][1]));A.buzz(20)};$('fields').append(p)}
+setInterval(()=>{if(!document.hidden)tick()},250);setInterval(()=>{if(tab=='stats')stats()},30000);
+</script>
